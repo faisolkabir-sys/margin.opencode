@@ -169,53 +169,6 @@ object Sheets {
 		for (v in views) addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 	}
 
-	/** Arranging a list: the items in [shown] (top first) are in the bar or menu, the others go under
-	 * "More". Each row has a switch and ▲▼. [onChange] gets the new shown list after every change.
-	 * This function is no longer used; kept for potential future reference.
-	 */
-	@Deprecated("No callers; safe to delete")
-	fun arrange(c: Context, all: List<String>, shown: List<String>, max: Int, onChange: (List<String>) -> Unit): LinearLayout {
-		val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-		val cur = shown.toMutableList()
-		fun build() {
-			box.removeAllViews()
-			box.addView(Ui.text(c, if (max < 99) "SHOWN · TOP FIRST (UP TO $max)" else "SHOWN · TOP FIRST", 12f, Ui.MUTED, Ui.SANS_MEDIUM).apply { setPadding(0, Ui.dp(c, 6f), 0, Ui.dp(c, 4f)) })
-			val rest = all.filter { it !in cur }
-			for ((i, id) in (cur + rest).withIndex()) {
-				val on = i < cur.size
-				if (i == cur.size) box.addView(Ui.text(c, "UNDER “MORE”", 12f, Ui.MUTED, Ui.SANS_MEDIUM).apply { setPadding(0, Ui.dp(c, 14f), 0, Ui.dp(c, 4f)) })
-				val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = Ui.dp(c, 46f) }
-				row.addView(android.widget.ImageView(c).apply {
-					setImageResource(Store.itemIcon(id))
-					imageTintList = android.content.res.ColorStateList.valueOf(if (on) Ui.INK else Ui.MUTED)
-				}, LinearLayout.LayoutParams(Ui.dp(c, 22f), Ui.dp(c, 22f)).apply { rightMargin = Ui.dp(c, 14f) })
-				row.addView(Ui.text(c, Store.itemLabel(id), 15f, if (on) Ui.INK else Ui.MUTED), Ui.lp(0, Ui.WRAP, 1f))
-				if (on) {
-					fun arrow(s: String, enabled: Boolean, move: () -> Unit) = Ui.text(c, s, 15f, if (enabled) Ui.ACCENT else Ui.LINE, Ui.SANS_MEDIUM).apply {
-						gravity = Gravity.CENTER
-						setPadding(Ui.dp(c, 12f), Ui.dp(c, 8f), Ui.dp(c, 12f), Ui.dp(c, 8f))
-						isClickable = enabled
-						background = Ui.ripple(null, Ui.dpf(c, 16f))
-						setOnClickListener { move(); onChange(cur.toList()); build() }
-					}
-					row.addView(arrow("▲", i > 0) { val x = cur.removeAt(i); cur.add(i - 1, x) })
-					row.addView(arrow("▼", i < cur.size - 1) { val x = cur.removeAt(i); cur.add(i + 1, x) })
-				}
-				row.addView(Switch(c).apply {
-					isChecked = on
-					setOnCheckedChangeListener { _, v ->
-						if (v) { if (cur.size >= max) { Toast.makeText(c, "At most $max here", Toast.LENGTH_SHORT).show(); isChecked = false; return@setOnCheckedChangeListener }; cur.add(id) }
-						else cur.remove(id)
-						onChange(cur.toList())
-						box.post { build() }
-					}
-				})
-				box.addView(row)
-			}
-		}
-		build()
-		return box
-	}
 
 /** A simple colour picker: swatches plus a hex code. */
 	fun pickColour(a: Activity, title: String, initial: Int, done: (Int) -> Unit) {
